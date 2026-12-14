@@ -14,6 +14,7 @@ import java.io.File
 import java.net.URL
 
 class AdhanPlaybackService : Service() {
+    @Volatile private var destroyed = false
     private var player: MediaPlayer? = null
     private val audioUrl = "https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg"
 
@@ -32,7 +33,7 @@ class AdhanPlaybackService : Service() {
                 }
                 val main = android.os.Handler(mainLooper)
                 main.post {
-                    if (isDestroyed) return@post
+                    if (destroyed) return@post
                     val media = MediaPlayer()
                     player = media
                     media.setWakeMode(this@AdhanPlaybackService, android.os.PowerManager.PARTIAL_WAKE_LOCK)
@@ -69,6 +70,7 @@ class AdhanPlaybackService : Service() {
             .build()
 
     override fun onDestroy() {
+        destroyed = true
         player?.runCatching { stop() }
         player?.release()
         player = null
