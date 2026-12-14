@@ -146,6 +146,8 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val audioPlayer = remember { QuranAudioPlayer() }
+    val quranPrefs = remember { context.getSharedPreferences("meraj_quran_cache", Context.MODE_PRIVATE) }
+    var bookmarks by remember { mutableStateOf(quranPrefs.getStringSet("bookmarks", emptySet())?.toSet() ?: emptySet()) }
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.stop() } }
     var audioLoading by remember { mutableStateOf(false) }
     var surahs by remember { mutableStateOf<List<SurahInfo>>(emptyList()) }
@@ -166,6 +168,7 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
                 items(surahs.filter { it.englishName.contains(search, true) || it.arabicName.contains(search) || it.number.toString() == search }) { s ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).clickable {
                         selected = s; loading = true; error = null
+                        quranPrefs.edit().putInt("last_surah", s.number).apply()
                         scope.launch { try { verses = QuranRepository.verses(context, s.number) } catch (_: Exception) { error = "Сура бор нашуд. Интернетро санҷед." }; loading = false }
                     }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(s.number.toString(), color = Gold, fontWeight = FontWeight.Bold)
@@ -179,6 +182,11 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
             Text("‹ Бозгашт", color = Gold, modifier = Modifier.clickable { selected = null; verses = emptyList() })
             Heading(selected!!.englishName)
             Text("Тарҷума: Абдулмуҳаммад Оятӣ ва Кулиев", color = SoftText, fontSize = 11.sp)
+            TextButton(onClick = {
+                val key = selected!!.number.toString()
+                bookmarks = if (bookmarks.contains(key)) bookmarks - key else bookmarks + key
+                quranPrefs.edit().putStringSet("bookmarks", bookmarks).apply()
+            }) { Text(if (bookmarks.contains(selected!!.number.toString())) "★ Дар хатчӯбҳо" else "☆ Ба хатчӯбҳо", color = Gold) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = {
                     audioLoading = true
