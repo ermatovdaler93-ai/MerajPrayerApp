@@ -142,6 +142,9 @@ private fun PrayerHome(modifier: Modifier = Modifier) {
 private fun QuranScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val audioPlayer = remember { QuranAudioPlayer() }
+    DisposableEffect(audioPlayer) { onDispose { audioPlayer.stop() } }
+    var audioLoading by remember { mutableStateOf(false) }
     var surahs by remember { mutableStateOf<List<SurahInfo>>(emptyList()) }
     var selected by remember { mutableStateOf<SurahInfo?>(null) }
     var verses by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
@@ -171,6 +174,19 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
             Text("‹ Бозгашт", color = Gold, modifier = Modifier.clickable { selected = null; verses = emptyList() })
             Heading(selected!!.englishName)
             Text("Тарҷума: Абдулмуҳаммад Оятӣ ва Кулиев", color = SoftText, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = {
+                    audioLoading = true
+                    scope.launch {
+                        try { audioPlayer.play(QuranRepository.audioUrls(context, selected!!.number)) }
+                        catch (_: Exception) { error = "Аудио дастрас нашуд. Интернетро санҷед." }
+                        audioLoading = false
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = DeepGreen)) {
+                    Text(if (audioLoading) "Боргирӣ..." else "▶ Гӯш кардани сура")
+                }
+                TextButton(onClick = { audioPlayer.stop() }) { Text("Қатъ", color = Gold) }
+            }
             if (loading) CircularProgressIndicator(color = Gold)
             error?.let { Text(it, color = Gold) }
             LazyColumn {
