@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -31,6 +32,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         manager.notify(intent.getIntExtra(EXTRA_NOTIFICATION_ID, 100), notification)
+        if (!isReminder) {
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, AdhanPlaybackService::class.java))
+            } catch (_: Exception) {
+                // The high-priority prayer notification remains available if playback cannot start.
+            }
+        }
         PrayerAlarmScheduler.scheduleNextDays(context)
     }
 
