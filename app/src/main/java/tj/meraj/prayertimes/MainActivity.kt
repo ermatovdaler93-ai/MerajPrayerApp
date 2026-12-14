@@ -117,6 +117,7 @@ private fun PrayerHome(modifier: Modifier = Modifier) {
 
 @Composable
 private fun QuranScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var surahs by remember { mutableStateOf<List<SurahInfo>>(emptyList()) }
     var selected by remember { mutableStateOf<SurahInfo?>(null) }
