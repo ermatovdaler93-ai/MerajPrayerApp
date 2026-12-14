@@ -20,6 +20,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,8 +81,8 @@ fun MerajApp() {
 }
 
 @Composable
-private fun Page(modifier: Modifier = Modifier, horizontalAlignment: Alignment.Horizontal = Alignment.Start, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxSize().background(DeepGreen).padding(16.dp), horizontalAlignment = horizontalAlignment, content = content)
+private fun Page(modifier: Modifier = Modifier, horizontalAlignment: Alignment.Horizontal = Alignment.Start, scrollable: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxSize().background(DeepGreen).padding(16.dp).then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier), horizontalAlignment = horizontalAlignment, content = content)
 }
 @Composable private fun Heading(s: String) { Text(s, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
 
@@ -209,7 +211,7 @@ private fun TasbihScreen(modifier: Modifier = Modifier) {
     val prefs = remember { context.getSharedPreferences("meraj_tasbih", Context.MODE_PRIVATE) }
     var count by remember { mutableIntStateOf(prefs.getInt("count", 0)) }
     var phrase by remember { mutableStateOf("Субҳаналлоҳ") }
-    Page(modifier) {
+    Page(modifier, scrollable = true) {
         Heading("Тасбеҳи электронӣ")
         listOf("Субҳаналлоҳ", "Алҳамдулиллоҳ", "Аллоҳу акбар", "Астағфируллоҳ", "Ло илоҳа иллаллоҳ").forEach {
             FilterChip(selected = phrase == it, onClick = { phrase = it }, label = { Text(it) })
@@ -272,7 +274,7 @@ private fun SettingsScreen(modifier: Modifier = Modifier) {
     var adhanEnabled by remember { mutableStateOf(prefs.getBoolean("adhan_enabled", true)) }
     var volume by remember { mutableFloatStateOf(prefs.getFloat("adhan_volume", 1f)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    Page(modifier) {
+    Page(modifier, scrollable = true) {
         Heading("Танзимот")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(adhanEnabled, { adhanEnabled = it; prefs.edit().putBoolean("adhan_enabled", it).apply() })
