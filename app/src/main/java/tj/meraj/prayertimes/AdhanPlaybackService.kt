@@ -35,6 +35,7 @@ class AdhanPlaybackService : Service() {
                     if (isDestroyed) return@post
                     val media = MediaPlayer()
                     player = media
+                    media.setWakeMode(this@AdhanPlaybackService, android.os.PowerManager.PARTIAL_WAKE_LOCK)
                     media.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     media.setDataSource(audioFile.absolutePath)
                     val volume = getSharedPreferences("meraj_prayer_settings", MODE_PRIVATE).getFloat("adhan_volume", 1f).coerceIn(0f, 1f)
