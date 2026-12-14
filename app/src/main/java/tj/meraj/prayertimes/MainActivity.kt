@@ -242,9 +242,17 @@ private fun QiblaScreen(modifier: Modifier = Modifier) {
 private fun SettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("meraj_prayer_settings", Context.MODE_PRIVATE) }
+    var adhanEnabled by remember { mutableStateOf(prefs.getBoolean("adhan_enabled", true)) }
+    var volume by remember { mutableFloatStateOf(prefs.getFloat("adhan_volume", 1f)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     Page(modifier) {
         Heading("Танзимот")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(adhanEnabled, { adhanEnabled = it; prefs.edit().putBoolean("adhan_enabled", it).apply() })
+            Text("Пахши садои пурраи азон", color = Color.White)
+        }
+        Text("Баландии садои азон: " + (volume * 100).roundToInt() + "%", color = SoftText)
+        Slider(value = volume, onValueChange = { volume = it; prefs.edit().putFloat("adhan_volume", it).apply() }, valueRange = 0f..1f)
         Text("Огоҳӣ дар вақти намоз ва ёдрас 5 дақиқа пеш", color = SoftText)
         listOf("fajr" to "Бомдод", "dhuhr" to "Пешин", "asr" to "Аср", "maghrib" to "Шом", "isha" to "Хуфтан").forEach { pair ->
             var enabled by remember { mutableStateOf(prefs.getBoolean("enabled_" + pair.first, true)) }
