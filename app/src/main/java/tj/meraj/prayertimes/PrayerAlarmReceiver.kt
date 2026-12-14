@@ -31,6 +31,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         manager.notify(intent.getIntExtra(EXTRA_NOTIFICATION_ID, 100), notification)
+        PrayerAlarmScheduler.scheduleNextDays(context)
     }
 
     companion object {
