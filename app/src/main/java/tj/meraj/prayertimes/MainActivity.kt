@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -257,7 +258,7 @@ private fun QiblaScreen(modifier: Modifier = Modifier) {
     Page(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Heading("Самти қибла")
         Spacer(Modifier.height(28.dp))
-        Text("➤", color = Gold, fontSize = 100.sp)
+        Text("➤", color = Gold, fontSize = 100.sp, modifier = Modifier.graphicsLayer { rotationZ = if (direction.isNaN()) 0f else direction })
         Text(if (direction.isNaN()) "Сенсори компас дастрас нест" else "Ба тарафи " + direction.roundToInt() + "° гардед", color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center)
         Text("Самти ҳисобии қибла аз Душанбе: 243.8°", color = SoftText, textAlign = TextAlign.Center)
         Text("Телефонро ҳамвор нигоҳ доред ва аз магнитҳо дур кунед.", color = SoftText, fontSize = 12.sp, textAlign = TextAlign.Center)
