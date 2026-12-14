@@ -149,6 +149,7 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.stop() } }
     var audioLoading by remember { mutableStateOf(false) }
     var surahs by remember { mutableStateOf<List<SurahInfo>>(emptyList()) }
+    var search by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<SurahInfo?>(null) }
     var verses by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -158,10 +159,11 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
         if (selected == null) {
             Heading("Қуръони карим")
             Text("114 сура • арабӣ • тарҷумаи тоҷикӣ ва русӣ", color = SoftText, fontSize = 12.sp)
+            OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Ҷустуҷӯи сура") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (loading) CircularProgressIndicator(color = Gold)
             error?.let { Text(it, color = Gold) }
             LazyColumn {
-                items(surahs) { s ->
+                items(surahs.filter { it.englishName.contains(search, true) || it.arabicName.contains(search) || it.number.toString() == search }) { s ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).clickable {
                         selected = s; loading = true; error = null
                         scope.launch { try { verses = QuranRepository.verses(context, s.number) } catch (_: Exception) { error = "Сура бор нашуд. Интернетро санҷед." }; loading = false }
