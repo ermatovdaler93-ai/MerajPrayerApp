@@ -1,6 +1,8 @@
 package tj.meraj.prayertimes
 
 import android.app.AlarmManager
+import android.icu.util.IslamicCalendar
+import android.icu.text.SimpleDateFormat as IcuDateFormat
 import android.content.Context
 import android.content.Intent
 import android.hardware.Sensor
@@ -37,6 +39,7 @@ import android.content.pm.PackageManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -83,15 +86,18 @@ private fun Page(modifier: Modifier = Modifier, horizontalAlignment: Alignment.H
 @Composable
 private fun PrayerHome(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    var showMonth by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val prayers = remember(now / 60000L) { PrayerTimeCalculator.calculate(Date(now)) }
     LaunchedEffect(Unit) { PrayerAlarmScheduler.scheduleNextDays(context); while (true) { now = System.currentTimeMillis(); delay(1000) } }
     val next = prayers.firstOrNull { it.time.time > now } ?: PrayerTimeCalculator.calculate(Date(now + 86400000L)).first()
     val ms = (next.time.time - now).coerceAtLeast(0)
+    val hijriText = remember(now / 60000L) { val h = IslamicCalendar().apply { timeInMillis = now }; IcuDateFormat("d MMMM yyyy", Locale("tg")).apply { calendar = h }.format(Date(now)) }
     val remain = String.format(Locale.getDefault(), "%02d:%02d:%02d", ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60)
     Page(modifier) {
         Text("☪  МЕЪРОҶ", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Вақти намоз • Душанбе, Тоҷикистон", color = SoftText)
+        Text("Тақвими ҳиҷрӣ: " + hijriText, color = Gold, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
         Card(colors = CardDefaults.cardColors(containerColor = CardGreen), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -102,6 +108,21 @@ private fun PrayerHome(modifier: Modifier = Modifier) {
             }
         }
         Spacer(Modifier.height(16.dp))
+        if (showMonth) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("‹ Имрӯз", color = Gold, modifier = Modifier.clickable { showMonth = false })
+                Spacer(Modifier.width(12.dp)); Heading("Тақвими 30-рӯза")
+            }
+            val days = (0 until 30).map { offset -> Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, offset) }.time }
+            LazyColumn { items(days) { day ->
+                val dayTimes = remember(day) { PrayerTimeCalculator.calculate(day) }
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                    Text(java.text.SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(day), color = Gold, fontWeight = FontWeight.Bold)
+                    Text("Бомдод " + PrayerTimeCalculator.format(dayTimes[0].time) + "   Пешин " + PrayerTimeCalculator.format(dayTimes[1].time) + "   Аср " + PrayerTimeCalculator.format(dayTimes[2].time), color = Color.White, fontSize = 11.sp)
+                    Text("Шом " + PrayerTimeCalculator.format(dayTimes[3].time) + "   Хуфтан " + PrayerTimeCalculator.format(dayTimes[4].time), color = SoftText, fontSize = 11.sp)
+                }
+            } }
+        } else {
         Heading("Вақтҳои намоз")
         prayers.forEach { p ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -112,6 +133,8 @@ private fun PrayerHome(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(8.dp))
         Text("Ҳисоб: Karachi • мазҳаб: Ҳанафӣ • минтақа: Душанбе", color = SoftText, fontSize = 11.sp)
         Text("Вақтҳоро бо тақвими масҷиди маҳаллӣ муқоиса кунед.", color = SoftText, fontSize = 11.sp)
+        TextButton(onClick = { showMonth = true }) { Text("Тақвими намозҳо барои 30 рӯз", color = Gold) }
+        }
     }
 }
 
