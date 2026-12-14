@@ -4,6 +4,7 @@ package tj.meraj.prayertimes
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -17,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,16 +48,16 @@ fun MerajApp() {
             bottomBar = {
                 NavigationBar(containerColor = Color(0xFF0B211D), contentColor = Gold) {
                     val tabs = listOf(
-                        "Асосӣ" to Icons.Default.Home,
-                        "Қуръон" to Icons.Default.MenuBook,
-                        "Зикр" to Icons.Default.Favorite,
-                        "Қибла" to Icons.Default.Explore
+                        "Асосӣ" to R.drawable.meraj_app_icon,
+                        "Қуръон" to R.drawable.quran_icon,
+                        "Зикр" to R.drawable.zikr_icon,
+                        "Қибла" to R.drawable.qibla_icon
                     )
                     tabs.forEachIndexed { index, pair ->
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
-                            icon = { Icon(pair.second, contentDescription = pair.first) },
+                            icon = { Icon(painter = painterResource(id = pair.second), contentDescription = pair.first) },
                             label = { Text(pair.first) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Gold, selectedTextColor = Gold,
@@ -68,9 +71,9 @@ fun MerajApp() {
         ) { padding ->
             when (selectedTab) {
                 0 -> HomeScreen(Modifier.padding(padding))
-                1 -> PlaceholderScreen("Қуръон", "Дар ин бахш 114 сура, матни арабӣ ва тарҷума ҷойгир мешавад.", Modifier.padding(padding))
-                2 -> PlaceholderScreen("Зикрҳо", "Тасбеҳи электронӣ ва зикрҳои саҳару шом.", Modifier.padding(padding))
-                else -> PlaceholderScreen("Қибла", "Компас бо истифода аз сенсорҳои телефон ва ҷойгиршавӣ.", Modifier.padding(padding))
+                1 -> PlaceholderScreen("Қуръон", "Дар ин бахш 114 сура, матни арабӣ ва тарҷума ҷойгир мешавад.", R.drawable.quran_icon, Modifier.padding(padding))
+                2 -> PlaceholderScreen("Зикрҳо", "Тасбеҳи электронӣ ва зикрҳои саҳару шом.", R.drawable.zikr_icon, Modifier.padding(padding))
+                else -> PlaceholderScreen("Қибла", "Компас бо истифода аз сенсорҳои телефон ва ҷойгиршавӣ.", R.drawable.qibla_icon, Modifier.padding(padding))
             }
         }
     }
@@ -125,13 +128,18 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PlaceholderScreen(title: String, description: String, modifier: Modifier = Modifier) {
+fun PlaceholderScreen(title: String, description: String, imageRes: Int, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxSize().background(DeepGreen).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("☪", color = Gold, fontSize = 48.sp)
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = title,
+            modifier = Modifier.size(180.dp),
+            contentScale = ContentScale.Fit
+        )
         Spacer(Modifier.height(12.dp))
         Text(title, color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))

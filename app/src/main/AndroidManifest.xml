@@ -4,6 +4,8 @@
     <application
         android:allowBackup="true"
         android:label="Вақти намоз — Меъроҷ"
+        android:icon="@drawable/meraj_app_icon"
+        android:roundIcon="@drawable/meraj_app_icon"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
