@@ -30,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +66,7 @@ fun MerajApp() {
         Scaffold(containerColor = DeepGreen, bottomBar = {
             NavigationBar(containerColor = Color(0xFF0B211D)) {
                 listOf("Намоз", "Қуръон", "Зикр", "Қибла", "Танзимот").forEachIndexed { i, label ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Text(listOf("☪", "۞", "●", "➤", "⚙")[i]) }, label = { Text(label) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = CardGreen, unselectedIconColor = SoftText, unselectedTextColor = SoftText))
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Image(painter = painterResource(id = listOf(R.drawable.meraj_app_icon, R.drawable.quran_icon, R.drawable.zikr_icon, R.drawable.qibla_icon, R.drawable.settings_icon)[i]), contentDescription = label, modifier = Modifier.size(26.dp)) }, label = { Text(label) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = CardGreen, unselectedIconColor = SoftText, unselectedTextColor = SoftText))
                 }
             }
         }) { pad ->
@@ -98,7 +99,11 @@ private fun PrayerHome(modifier: Modifier = Modifier) {
     val hijriText = remember(now / 60000L) { val h = IslamicCalendar().apply { timeInMillis = now }; IcuDateFormat("d MMMM yyyy", Locale("tg")).apply { calendar = h }.format(Date(now)) }
     val remain = String.format(Locale.getDefault(), "%02d:%02d:%02d", ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60)
     Page(modifier) {
-        Text("☪  МЕЪРОҶ", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painter = painterResource(R.drawable.meraj_app_icon), contentDescription = "Меъроҷ", modifier = Modifier.size(48.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("МЕЪРОҶ", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        }
         Text("Вақти намоз • Душанбе, Тоҷикистон", color = SoftText)
         Text("Тақвими ҳиҷрӣ: " + hijriText, color = Gold, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
