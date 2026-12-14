@@ -17,7 +17,7 @@ object QuranRepository {
         connection.connectTimeout = 12000
         connection.readTimeout = 15000
         connection.setRequestProperty("Accept", "application/json")
-        return try { JSONObject(connection.inputStream.bufferedReader("UTF-8").use { it.readText() }) }
+        return try { JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }) }
         finally { connection.disconnect() }
     }
 
