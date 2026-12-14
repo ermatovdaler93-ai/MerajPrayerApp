@@ -28,7 +28,11 @@ object PrayerTimeCalculator {
         val calendar = Calendar.getInstance(TimeZone.getTimeZone(TIME_ZONE)).apply {
             time = date
         }
-        val components = DateComponents.from(calendar)
+        val components = DateComponents(
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH) + 1,
+                calendar.get(Calendar.DAY_OF_MONTH)
+            )
         val coordinates = Coordinates(DUSHANBE_LATITUDE, DUSHANBE_LONGITUDE)
         val parameters = CalculationMethod.KARACHI.parameters.apply {
             madhab = Madhab.HANAFI
