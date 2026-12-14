@@ -206,6 +206,16 @@ private fun TasbihScreen(modifier: Modifier = Modifier) {
                 TextButton(onClick = { count = 0; prefs.edit().putInt("count", 0).apply() }) { Text("Аз нав", color = Gold) }
             }
         }
+        Spacer(Modifier.height(18.dp))
+        Heading("Зикрҳои баъди намоз")
+        Text("Субҳаналлоҳ — 33 маротиба", color = Color.White)
+        Text("Алҳамдулиллоҳ — 33 маротиба", color = Color.White)
+        Text("Аллоҳу акбар — 34 маротиба", color = Color.White)
+        Spacer(Modifier.height(12.dp))
+        Heading("Зикрҳои саҳару шом")
+        Text("Астағфируллоҳ", color = Color.White)
+        Text("Субҳаналлоҳи ва биҳамдиҳи", color = Color.White)
+        Text("Ло илоҳа иллаллоҳу ваҳдаҳу ло шарика лаҳ", color = Color.White)
     }
 }
 
@@ -280,6 +290,11 @@ private fun SettingsScreen(modifier: Modifier = Modifier) {
         Heading("Дастури кӯтоҳ")
         Text("Вузӯ: ният, шустани дастҳо, даҳон ва бинӣ, рӯй, дастҳо то оринҷ, масҳи сар ва пойҳо.", color = Color.White)
         Text("Намоз: қиёму қироат, рукуъ, саҷда ва нишаст. Тартиб ва шартҳоро аз омӯзгори боэътимод омӯзед.", color = Color.White)
+        Spacer(Modifier.height(8.dp))
+        Heading("Дуо")
+        Text("رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", color = Gold, fontSize = 20.sp, textAlign = TextAlign.End)
+        Text("Парвардигоро, дар дунё ва охират ба мо некӣ ато кун ва моро аз азоби оташ нигоҳ дор.", color = Color.White)
+        Text("Пас аз вузӯ: Ашҳаду алло илоҳа иллаллоҳу ваҳдаҳу ло шарика лаҳ, ва ашҳаду анна Муҳаммадан ъабдуҳу ва расулуҳ.", color = Color.White)
         Text("Вақтҳо бо усули Karachi ва мазҳаби Ҳанафӣ ҳисоб мешаванд. Бо масҷиди маҳаллӣ муқоиса кунед.", color = SoftText, fontSize = 11.sp)
     }
 }
