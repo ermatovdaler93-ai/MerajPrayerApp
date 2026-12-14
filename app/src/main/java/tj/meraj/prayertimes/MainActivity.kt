@@ -75,8 +75,8 @@ fun MerajApp() {
 }
 
 @Composable
-private fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxSize().background(DeepGreen).padding(16.dp), content = content)
+private fun Page(modifier: Modifier = Modifier, horizontalAlignment: Alignment.Horizontal = Alignment.Start, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxSize().background(DeepGreen).padding(16.dp), horizontalAlignment = horizontalAlignment, content = content)
 }
 @Composable private fun Heading(s: String) { Text(s, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
 
