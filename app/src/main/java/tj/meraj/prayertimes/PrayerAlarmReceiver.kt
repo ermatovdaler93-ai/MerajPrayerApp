@@ -32,7 +32,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         manager.notify(intent.getIntExtra(EXTRA_NOTIFICATION_ID, 100), notification)
-        if (!isReminder) {
+        val adhanEnabled = context.getSharedPreferences("meraj_prayer_settings", Context.MODE_PRIVATE).getBoolean("adhan_enabled", true)
+        if (!isReminder && adhanEnabled) {
             try {
                 ContextCompat.startForegroundService(context, Intent(context, AdhanPlaybackService::class.java))
             } catch (_: Exception) {
