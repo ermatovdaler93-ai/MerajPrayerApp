@@ -123,7 +123,7 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
     var verses by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { loading = true; try { surahs = QuranRepository.surahs() } catch (_: Exception) { error = "Интернетро фаъол кунед." }; loading = false }
+    LaunchedEffect(Unit) { loading = true; try { surahs = QuranRepository.surahs(context) } catch (_: Exception) { error = "Интернетро фаъол кунед." }; loading = false }
     Page(modifier) {
         if (selected == null) {
             Heading("Қуръони карим")
@@ -134,7 +134,7 @@ private fun QuranScreen(modifier: Modifier = Modifier) {
                 items(surahs) { s ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).clickable {
                         selected = s; loading = true; error = null
-                        scope.launch { try { verses = QuranRepository.verses(s.number) } catch (_: Exception) { error = "Сура бор нашуд. Интернетро санҷед." }; loading = false }
+                        scope.launch { try { verses = QuranRepository.verses(context, s.number) } catch (_: Exception) { error = "Сура бор нашуд. Интернетро санҷед." }; loading = false }
                     }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(s.number.toString(), color = Gold, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(12.dp))
@@ -203,13 +203,13 @@ private fun QiblaScreen(modifier: Modifier = Modifier) {
         if (sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sm.unregisterListener(listener) }
     }
-    val direction = if (azimuth.isNaN()) Float.NaN else (245.8f - azimuth + 360f) % 360f
+    val direction = if (azimuth.isNaN()) Float.NaN else (243.8f - azimuth + 360f) % 360f
     Page(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Heading("Самти қибла")
         Spacer(Modifier.height(28.dp))
         Text("➤", color = Gold, fontSize = 100.sp)
         Text(if (direction.isNaN()) "Сенсори компас дастрас нест" else "Ба тарафи " + direction.roundToInt() + "° гардед", color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center)
-        Text("Самти ҳисобии қибла аз Душанбе: 245.8°", color = SoftText, textAlign = TextAlign.Center)
+        Text("Самти ҳисобии қибла аз Душанбе: 243.8°", color = SoftText, textAlign = TextAlign.Center)
         Text("Телефонро ҳамвор нигоҳ доред ва аз магнитҳо дур кунед.", color = SoftText, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
 }
