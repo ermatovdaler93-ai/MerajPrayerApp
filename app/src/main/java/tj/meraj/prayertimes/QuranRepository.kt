@@ -39,6 +39,21 @@ object QuranRepository {
             SurahInfo(item.getInt("number"), item.getString("name"), item.getString("englishName"), item.getInt("numberOfAyahs"))
         }
 
+    suspend fun audioUrls(context: Context, number: Int): List<String> = withContext(Dispatchers.IO) {
+        val prefs = context.getSharedPreferences("meraj_quran_cache", Context.MODE_PRIVATE)
+        val key = "audio_" + number
+        try {
+            val ayahs = getJson("surah/" + number + "/ar.alafasy").getJSONObject("data").getJSONArray("ayahs")
+            val urls = (0 until ayahs.length()).map { ayahs.getJSONObject(it).getString("audio") }
+            prefs.edit().putString(key, JSONArray(urls).toString()).apply()
+            urls
+        } catch (error: Exception) {
+            val raw = prefs.getString(key, null) ?: throw error
+            val cached = JSONArray(raw)
+            (0 until cached.length()).map { cached.getString(it) }
+        }
+    }
+
     suspend fun verses(context: Context, number: Int): List<QuranAyah> = withContext(Dispatchers.IO) {
         val prefs = context.getSharedPreferences("meraj_quran_cache", Context.MODE_PRIVATE)
         val cacheKey = "surah_" + number
