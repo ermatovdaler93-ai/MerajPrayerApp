@@ -1,33 +1,49 @@
-
 package tj.meraj.prayertimes
 
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import android.Manifest
+import android.content.pm.PackageManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
 
 private val DeepGreen = Color(0xFF102B26)
 private val CardGreen = Color(0xFF20443A)
 private val Gold = Color(0xFFE9D29A)
-private val Cream = Color(0xFFF5F2E9)
+private val SoftText = Color(0xFFD5E2DC)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,113 +54,200 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MerajApp() {
-    var selectedTab by remember { mutableStateOf(0) }
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Gold, background = DeepGreen, surface = CardGreen,
-        onPrimary = DeepGreen, onBackground = Color.White, onSurface = Color.White
-    )) {
-        Scaffold(
-            containerColor = DeepGreen,
-            bottomBar = {
-                NavigationBar(containerColor = Color(0xFF0B211D), contentColor = Gold) {
-                    val tabs = listOf(
-                        "Асосӣ" to R.drawable.meraj_app_icon,
-                        "Қуръон" to R.drawable.quran_icon,
-                        "Зикр" to R.drawable.zikr_icon,
-                        "Қибла" to R.drawable.qibla_icon
-                    )
-                    tabs.forEachIndexed { index, pair ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = { Icon(painter = painterResource(id = pair.second), contentDescription = pair.first) },
-                            label = { Text(pair.first) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Gold, selectedTextColor = Gold,
-                                indicatorColor = CardGreen, unselectedIconColor = Color.LightGray,
-                                unselectedTextColor = Color.LightGray
-                            )
-                        )
+    var tab by remember { mutableIntStateOf(0) }
+    MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = DeepGreen, surface = CardGreen, onPrimary = DeepGreen, onBackground = Color.White, onSurface = Color.White)) {
+        Scaffold(containerColor = DeepGreen, bottomBar = {
+            NavigationBar(containerColor = Color(0xFF0B211D)) {
+                listOf("Намоз", "Қуръон", "Зикр", "Қибла", "Танзимот").forEachIndexed { i, label ->
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Text(listOf("☪", "۞", "●", "➤", "⚙")[i]) }, label = { Text(label) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = CardGreen, unselectedIconColor = SoftText, unselectedTextColor = SoftText))
+                }
+            }
+        }) { pad ->
+            when (tab) {
+                0 -> PrayerHome(Modifier.padding(pad))
+                1 -> QuranScreen(Modifier.padding(pad))
+                2 -> TasbihScreen(Modifier.padding(pad))
+                3 -> QiblaScreen(Modifier.padding(pad))
+                else -> SettingsScreen(Modifier.padding(pad))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxSize().background(DeepGreen).padding(16.dp), content = content)
+}
+@Composable private fun Heading(s: String) { Text(s, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+
+@Composable
+private fun PrayerHome(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val prayers = remember(now / 60000L) { PrayerTimeCalculator.calculate(Date(now)) }
+    LaunchedEffect(Unit) { PrayerAlarmScheduler.scheduleNextDays(context); while (true) { now = System.currentTimeMillis(); delay(1000) } }
+    val next = prayers.firstOrNull { it.time.time > now } ?: PrayerTimeCalculator.calculate(Date(now + 86400000L)).first()
+    val ms = (next.time.time - now).coerceAtLeast(0)
+    val remain = String.format(Locale.getDefault(), "%02d:%02d:%02d", ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60)
+    Page(modifier) {
+        Text("☪  МЕЪРОҶ", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Вақти намоз • Душанбе, Тоҷикистон", color = SoftText)
+        Spacer(Modifier.height(16.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = CardGreen), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("НАМОЗИ НАВБАТӢ", color = Gold, fontWeight = FontWeight.Bold)
+                Text(next.titleTg, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text(PrayerTimeCalculator.format(next.time), color = Gold, fontSize = 25.sp)
+                Text("То намоз: " + remain, color = SoftText)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Heading("Вақтҳои намоз")
+        prayers.forEach { p ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(p.titleTg, color = Color.White, fontSize = 17.sp)
+                Text(PrayerTimeCalculator.format(p.time), color = Gold, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Ҳисоб: Karachi • мазҳаб: Ҳанафӣ • минтақа: Душанбе", color = SoftText, fontSize = 11.sp)
+        Text("Вақтҳоро бо тақвими масҷиди маҳаллӣ муқоиса кунед.", color = SoftText, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun QuranScreen(modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    var surahs by remember { mutableStateOf<List<SurahInfo>>(emptyList()) }
+    var selected by remember { mutableStateOf<SurahInfo?>(null) }
+    var verses by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { loading = true; try { surahs = QuranRepository.surahs() } catch (_: Exception) { error = "Интернетро фаъол кунед." }; loading = false }
+    Page(modifier) {
+        if (selected == null) {
+            Heading("Қуръони карим")
+            Text("114 сура • арабӣ • тарҷумаи тоҷикӣ ва русӣ", color = SoftText, fontSize = 12.sp)
+            if (loading) CircularProgressIndicator(color = Gold)
+            error?.let { Text(it, color = Gold) }
+            LazyColumn {
+                items(surahs) { s ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).clickable {
+                        selected = s; loading = true; error = null
+                        scope.launch { try { verses = QuranRepository.verses(s.number) } catch (_: Exception) { error = "Сура бор нашуд. Интернетро санҷед." }; loading = false }
+                    }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.number.toString(), color = Gold, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) { Text(s.englishName, color = Color.White); Text(s.verses.toString() + " оят", color = SoftText, fontSize = 11.sp) }
+                        Text(s.arabicName, color = Gold, fontSize = 19.sp)
                     }
                 }
             }
-        ) { padding ->
-            when (selectedTab) {
-                0 -> HomeScreen(Modifier.padding(padding))
-                1 -> PlaceholderScreen("Қуръон", "Дар ин бахш 114 сура, матни арабӣ ва тарҷума ҷойгир мешавад.", R.drawable.quran_icon, Modifier.padding(padding))
-                2 -> PlaceholderScreen("Зикрҳо", "Тасбеҳи электронӣ ва зикрҳои саҳару шом.", R.drawable.zikr_icon, Modifier.padding(padding))
-                else -> PlaceholderScreen("Қибла", "Компас бо истифода аз сенсорҳои телефон ва ҷойгиршавӣ.", R.drawable.qibla_icon, Modifier.padding(padding))
-            }
-        }
-    }
-}
-
-@Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
-    val prayers = listOf(
-        "Бомдод" to "--:--", "Пешин" to "--:--",
-        "Аср" to "--:--", "Шом" to "--:--", "Хуфтан" to "--:--"
-    )
-    Column(
-        modifier.fillMaxSize().background(DeepGreen).padding(horizontal = 18.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("☪  МЕЪРОҶ", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("Вақти намоз", color = Color.White, fontSize = 17.sp)
-        Spacer(Modifier.height(8.dp))
-        Text("Душанбе, Тоҷикистон", color = Color(0xFFC7D8D0), fontSize = 14.sp)
-        Spacer(Modifier.height(22.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = CardGreen), shape = RoundedCornerShape(24.dp)) {
-            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("НАМОЗИ НАВБАТӢ", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                Text("Вақти намоз", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text("Вақти дақиқ баъд аз пайваст кардани ҳисобкунак нишон дода мешавад",
-                    color = Color(0xFFD0DFD7), fontSize = 12.sp)
-            }
-        }
-        Spacer(Modifier.height(22.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Вақтҳои намоз", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("Душанбе", color = Gold, fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(10.dp))
-        prayers.forEach { (name, time) ->
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = CardGreen),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, color = Color.White, fontSize = 16.sp)
-                    Text(time, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        } else {
+            Text("‹ Бозгашт", color = Gold, modifier = Modifier.clickable { selected = null; verses = emptyList() })
+            Heading(selected!!.englishName)
+            Text("Тарҷума: Абдулмуҳаммад Оятӣ ва Кулиев", color = SoftText, fontSize = 11.sp)
+            if (loading) CircularProgressIndicator(color = Gold)
+            error?.let { Text(it, color = Gold) }
+            LazyColumn {
+                items(verses) { a ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(CardGreen, RoundedCornerShape(12.dp)).padding(13.dp)) {
+                        Text(a.arabic, color = Gold, fontSize = 24.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                        Text(a.number.toString() + ". " + a.tajik, color = Color.White, fontSize = 15.sp)
+                        Text(a.russian, color = SoftText, fontSize = 13.sp)
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Text("Намоз — оромии дил", color = Gold, fontSize = 13.sp)
     }
 }
 
 @Composable
-fun PlaceholderScreen(title: String, description: String, imageRes: Int, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxSize().background(DeepGreen).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Image(
-            painter = painterResource(id = imageRes),
-            contentDescription = title,
-            modifier = Modifier.size(180.dp),
-            contentScale = ContentScale.Fit
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(title, color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+private fun TasbihScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("meraj_tasbih", Context.MODE_PRIVATE) }
+    var count by remember { mutableIntStateOf(prefs.getInt("count", 0)) }
+    var phrase by remember { mutableStateOf("Субҳаналлоҳ") }
+    Page(modifier) {
+        Heading("Тасбеҳи электронӣ")
+        listOf("Субҳаналлоҳ", "Алҳамдулиллоҳ", "Аллоҳу акбар", "Астағфируллоҳ", "Ло илоҳа иллаллоҳ").forEach {
+            FilterChip(selected = phrase == it, onClick = { phrase = it }, label = { Text(it) })
+        }
+        Spacer(Modifier.height(20.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = CardGreen), shape = RoundedCornerShape(24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(phrase, color = Gold, fontSize = 21.sp)
+                Text(count.toString(), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
+                Button(onClick = { count++; prefs.edit().putInt("count", count).apply() }, modifier = Modifier.fillMaxWidth().height(58.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = DeepGreen)) { Text("ЗИКР", fontSize = 20.sp) }
+                TextButton(onClick = { count = 0; prefs.edit().putInt("count", 0).apply() }) { Text("Аз нав", color = Gold) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QiblaScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var azimuth by remember { mutableFloatStateOf(Float.NaN) }
+    DisposableEffect(context) {
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                val matrix = FloatArray(9); val orientation = FloatArray(3)
+                SensorManager.getRotationMatrixFromVector(matrix, e.values); SensorManager.getOrientation(matrix, orientation)
+                azimuth = (Math.toDegrees(orientation[0].toDouble()).toFloat() + 360f) % 360f
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        if (sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm.unregisterListener(listener) }
+    }
+    val direction = if (azimuth.isNaN()) Float.NaN else (245.8f - azimuth + 360f) % 360f
+    Page(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Heading("Самти қибла")
+        Spacer(Modifier.height(28.dp))
+        Text("➤", color = Gold, fontSize = 100.sp)
+        Text(if (direction.isNaN()) "Сенсори компас дастрас нест" else "Ба тарафи " + direction.roundToInt() + "° гардед", color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center)
+        Text("Самти ҳисобии қибла аз Душанбе: 245.8°", color = SoftText, textAlign = TextAlign.Center)
+        Text("Телефонро ҳамвор нигоҳ доред ва аз магнитҳо дур кунед.", color = SoftText, fontSize = 12.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun SettingsScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("meraj_prayer_settings", Context.MODE_PRIVATE) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    Page(modifier) {
+        Heading("Танзимот")
+        Text("Огоҳӣ дар вақти намоз ва ёдрас 5 дақиқа пеш", color = SoftText)
+        listOf("fajr" to "Бомдод", "dhuhr" to "Пешин", "asr" to "Аср", "maghrib" to "Шом", "isha" to "Хуфтан").forEach { pair ->
+            var enabled by remember { mutableStateOf(prefs.getBoolean("enabled_" + pair.first, true)) }
+            var reminder by remember { mutableStateOf(prefs.getBoolean("reminder_" + pair.first, true)) }
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(CardGreen, RoundedCornerShape(12.dp)).padding(10.dp)) {
+                Text(pair.second, color = Color.White, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(enabled, { enabled = it; prefs.edit().putBoolean("enabled_" + pair.first, it).apply(); PrayerAlarmScheduler.scheduleNextDays(context) })
+                    Text("Огоҳӣ дар вақти намоз", color = SoftText, fontSize = 12.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(reminder, { reminder = it; prefs.edit().putBoolean("reminder_" + pair.first, it).apply(); PrayerAlarmScheduler.scheduleNextDays(context) })
+                    Text("Ёдрас 5 дақиқа пеш", color = SoftText, fontSize = 12.sp)
+                }
+            }
+        }
+        Button(onClick = {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (Build.VERSION.SDK_INT >= 31 && !(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()) {
+                context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            PrayerAlarmScheduler.scheduleNextDays(context)
+        }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = DeepGreen), modifier = Modifier.fillMaxWidth()) { Text("Фаъол кардани иҷозатҳо") }
         Spacer(Modifier.height(10.dp))
-        Text(description, color = Color.White, fontSize = 15.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("Қисми навбатии лоиҳа", color = Color.LightGray, fontSize = 12.sp)
+        Heading("Дастури кӯтоҳ")
+        Text("Вузӯ: ният, шустани дастҳо, даҳон ва бинӣ, рӯй, дастҳо то оринҷ, масҳи сар ва пойҳо.", color = Color.White)
+        Text("Намоз: қиёму қироат, рукуъ, саҷда ва нишаст. Тартиб ва шартҳоро аз омӯзгори боэътимод омӯзед.", color = Color.White)
+        Text("Вақтҳо бо усули Karachi ва мазҳаби Ҳанафӣ ҳисоб мешаванд. Бо масҷиди маҳаллӣ муқоиса кунед.", color = SoftText, fontSize = 11.sp)
     }
 }
