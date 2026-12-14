@@ -37,10 +37,12 @@ class AdhanPlaybackService : Service() {
                     player = media
                     media.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     media.setDataSource(audioFile.absolutePath)
+                    val volume = getSharedPreferences("meraj_prayer_settings", MODE_PRIVATE).getFloat("adhan_volume", 1f).coerceIn(0f, 1f)
+                    media.setVolume(volume, volume)
                     media.setOnCompletionListener { stopSelf() }
                     media.setOnErrorListener { _, _, _ -> stopSelf(); true }
-                    media.prepareAsync()
                     media.setOnPreparedListener { it.start() }
+                    media.prepareAsync()
                 }
             } catch (_: Exception) {
                 stopSelf()
